@@ -46,14 +46,6 @@ button{border:0;border-radius:10px;padding:10px 14px;font-size:16px;cursor:point
 .cancel{background:#eee}
 .dangerBtn{background:#c62828;color:#fff}
 label{font-weight:bold}
-table{width:100%;border-collapse:collapse;margin:10px 0}
-th,td{border:1px solid #999;padding:10px;text-align:center;font-size:17px}
-th{background:#1a237e;color:#fff}
-@media print{
-  body>*{display:none!important}
-  #printArea{display:block!important}
-}
-#printArea{display:none;background:#fff;padding:10px}
 </style>
 </head>
 <body>
@@ -63,7 +55,7 @@ th{background:#1a237e;color:#fff}
 <div class="icon">📒</div>
 <h1>دفتر جمال للبقالات</h1>
 <div>جمال للبرمجيات</div><br>
-<a class="wa" href="https://wa.me/967774042658">💬 للتواصل 774042658</a>
+<a class="wa" href="#" onclick="openWhats('967774042658','');return false;">💬 للتواصل 774042658</a>
 </div>
 <div class="total">مجموع الباقي عند العملاء<br><b id="total">0</b> ريال</div>
 <input id="search" placeholder="ابحث باسم العميل أو تلفونه" oninput="draw()">
@@ -75,7 +67,7 @@ th{background:#1a237e;color:#fff}
 <input id="phone" placeholder="رقم التلفون" inputmode="tel">
 <button class="add" onclick="addClient()">إضافة العميل</button>
 </div>
-<div class="footer">دفتر جمال للبقالات ©<br>للتواصل واتساب: <a href="https://wa.me/967774042658">774042658</a></div>
+<div class="footer">دفتر جمال للبقالات ©<br>للتواصل واتساب: <a href="#" onclick="openWhats('967774042658','');return false;">774042658</a></div>
 </div>
 
 <div id="clientView" style="display:none">
@@ -85,6 +77,7 @@ th{background:#1a237e;color:#fff}
 <button class="dots" onclick="toggleMenu()">⋮</button>
 </div>
 <div id="menu">
+<button onclick="sendWhatsClient()">💬 إرسال الحساب واتساب للعميل</button>
 <button onclick="copyAccount()">📋 نسخ الحساب</button>
 <button onclick="exportExcel()">📊 تصدير إكسل</button>
 <button onclick="exportPDF()">📄 تصدير PDF</button>
@@ -127,7 +120,7 @@ th{background:#1a237e;color:#fff}
 </div></div>
 
 <div class="overlay" id="delOverlay"><div class="box">
-<h3 id="delTitle">حذف العميل</h3>
+<h3>حذف العميل</h3>
 <p id="delText"></p>
 <label>كلمة السر</label>
 <input id="delPass" type="password" inputmode="numeric" placeholder="كلمة سر التطبيق">
@@ -136,13 +129,11 @@ th{background:#1a237e;color:#fff}
 </div></div>
 
 <div class="overlay" id="copyOverlay"><div class="box">
-<h3>حساب العميل</h3>
+<h3 id="copyTitle">حساب العميل</h3>
 <textarea id="copyText" rows="12" readonly></textarea>
 <div class="row"><button class="save" onclick="doCopy()">نسخ</button>
 <button class="cancel" onclick="closeAll()">إغلاق</button></div>
 </div></div>
-
-<div id="printArea"></div>
 
 <script>
 let clients=JSON.parse(localStorage.getItem('baqala2')||'[]');
@@ -158,6 +149,21 @@ function balanceText(c){
   if(b>0)return 'باقي عليك يا '+c.name+': '+b+' ريال';
   if(b<0)return 'باقي لك يا '+c.name+': '+(-b)+' ريال';
   return 'حسابك خالص يا '+c.name;
+}
+function plugins(){return (window.Capacitor&&Capacitor.Plugins)||{};}
+
+async function openWhats(number,text){
+  const url='https://wa.me/'+number+(text?'?text='+encodeURIComponent(text):'');
+  const B=plugins().Browser;
+  if(B){await B.open({url:url});}
+  else{window.open(url,'_blank');}
+}
+function sendWhatsClient(){
+  hideMenu();
+  let phone=clients[current].phone.replace(/\D/g,'');
+  if(phone.startsWith('0'))phone=phone.slice(1);
+  if(!phone.startsWith('967'))phone='967'+phone;
+  openWhats(phone,accountText());
 }
 
 function draw(){
@@ -187,8 +193,7 @@ function openClient(i){
   current=i;
   document.getElementById('homeView').style.display='none';
   document.getElementById('clientView').style.display='block';
-  document.getElementById('menu').style.display='none';
-  drawClient();
+  hideMenu();drawClient();
 }
 function goHome(){
   document.getElementById('clientView').style.display='none';
@@ -280,6 +285,7 @@ function accountText(){
 }
 function copyAccount(){
   hideMenu();
+  document.getElementById('copyTitle').textContent='حساب العميل';
   document.getElementById('copyText').value=accountText();
   document.getElementById('copyOverlay').style.display='block';
 }
@@ -290,7 +296,17 @@ function doCopy(){
   if(navigator.clipboard)navigator.clipboard.writeText(ta.value);
   closeAll();
 }
-function exportExcel(){
+async function shareFile(filename,base64,title){
+  const P=plugins();
+  if(P.Filesystem&&P.Share){
+    const w=await P.Filesystem.writeFile({path:filename,data:base64,directory:'CACHE'});
+    await P.Share.share({title:title,files:[w.uri]});
+    return true;
+  }
+  return false;
+}
+function textToBase64(t){return btoa(unescape(encodeURIComponent(t)));}
+async function exportExcel(){
   hideMenu();
   const c=clients[current];
   let csv='\uFEFFالصنف,القيمة\n';
@@ -300,29 +316,89 @@ function exportExcel(){
   csv+='مجموع الأصناف,'+itemsTotal(c)+'\n';
   csv+='مجموع الدفعات,'+paysTotal(c)+'\n';
   csv+=balanceText(c)+','+Math.abs(balance(c))+'\n';
-  const blob=new Blob([csv],{type:'text/csv'});
-  const file=new File([blob],'حساب-'+c.name+'.csv',{type:'text/csv'});
-  if(navigator.canShare&&navigator.canShare({files:[file]})){
-    navigator.share({files:[file],title:'حساب '+c.name});
-  }else{
-    const a=document.createElement('a');
-    a.href=URL.createObjectURL(blob);a.download=file.name;a.click();
-  }
+  try{
+    const ok=await shareFile('account.csv',textToBase64(csv),'حساب '+c.name);
+    if(!ok)copyAccount();
+  }catch(e){}
 }
-function exportPDF(){
-  hideMenu();
+function statementCanvas(){
   const c=clients[current];
-  let rows=c.items.map(x=>'<tr><td>'+(x.type==='pay'?'دفعة':x.name)+'</td><td>'
-    +(x.type==='pay'?'-':'')+x.price+'</td></tr>').join('');
-  document.getElementById('printArea').innerHTML=
-    '<h2 style="text-align:center">دفتر جمال للبقالات</h2>'
-    +'<p>كشف حساب: <b>'+c.name+'</b><br>التلفون: '+c.phone+'</p>'
-    +'<table><tr><th>الصنف</th><th>القيمة</th></tr>'+rows
-    +'<tr><td><b>مجموع الأصناف</b></td><td><b>'+itemsTotal(c)+'</b></td></tr>'
-    +'<tr><td><b>مجموع الدفعات</b></td><td><b>'+paysTotal(c)+'</b></td></tr></table>'
-    +'<h3 style="text-align:center">'+balanceText(c)+'</h3>'
-    +'<p style="text-align:center">للتواصل واتساب: 774042658</p>';
-  window.print();
+  const W=900,rowH=64;
+  const H=340+(c.items.length+3)*rowH+160;
+  const cv=document.createElement('canvas');cv.width=W;cv.height=H;
+  const x=cv.getContext('2d');
+  x.fillStyle='#fff';x.fillRect(0,0,W,H);
+  x.fillStyle='#111';x.textAlign='center';
+  x.font='bold 44px sans-serif';
+  x.fillText('دفتر جمال للبقالات',W/2,70);
+  x.font='32px sans-serif';
+  x.fillText('كشف حساب: '+c.name,W/2,130);
+  x.fillText('التلفون: '+c.phone,W/2,180);
+  let y=230;
+  function row(a,b,head,bold){
+    x.fillStyle=head?'#1a237e':'#fff';
+    x.fillRect(60,y,W-120,rowH);
+    x.strokeStyle='#999';x.strokeRect(60,y,W-120,rowH);
+    x.beginPath();x.moveTo(W/2,y);x.lineTo(W/2,y+rowH);x.stroke();
+    x.fillStyle=head?'#fff':'#111';
+    x.font=(bold||head?'bold ':'')+'32px sans-serif';
+    x.fillText(a,W*3/4,y+42);
+    x.fillText(String(b),W/4,y+42);
+    y+=rowH;
+  }
+  row('الصنف','القيمة',true);
+  c.items.forEach(i=>row(i.type==='pay'?'دفعة':i.name,(i.type==='pay'?'-':'')+i.price));
+  row('مجموع الأصناف',itemsTotal(c),false,true);
+  row('مجموع الدفعات',paysTotal(c),false,true);
+  x.fillStyle='#111';x.font='bold 38px sans-serif';
+  x.fillText(balanceText(c),W/2,y+70);
+  x.font='28px sans-serif';
+  x.fillText('للتواصل واتساب: 774042658',W/2,y+125);
+  return cv;
+}
+function canvasToPdfBase64(cv){
+  const dataUrl=cv.toDataURL('image/jpeg',0.92);
+  const b64=dataUrl.split(',')[1];
+  const bin=atob(b64);
+  const img=new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++)img[i]=bin.charCodeAt(i);
+  const pw=595,ph=Math.round(pw*cv.height/cv.width);
+  const objs=[];
+  objs[1]='<< /Type /Catalog /Pages 2 0 R >>';
+  objs[2]='<< /Type /Pages /Kids [3 0 R] /Count 1 >>';
+  objs[3]='<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+pw+' '+ph+'] /Contents 4 0 R /Resources << /XObject << /Im1 5 0 R >> >> >>';
+  const stream='q '+pw+' 0 0 '+ph+' 0 0 cm /Im1 Do Q';
+  objs[4]='<< /Length '+stream.length+' >>\nstream\n'+stream+'\nendstream';
+  objs[5]='<< /Type /XObject /Subtype /Image /Width '+cv.width+' /Height '+cv.height
+    +' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+img.length+' >>\nstream\n';
+  const enc=new TextEncoder();
+  let parts=[enc.encode('%PDF-1.4\n')];
+  let offsets=[0],pos=parts[0].length;
+  for(let i=1;i<=5;i++){
+    offsets[i]=pos;
+    const head=enc.encode(i+' 0 obj\n'+objs[i]+'\n');
+    parts.push(head);pos+=head.length;
+    if(i===5){parts.push(img);pos+=img.length;
+      const tail=enc.encode('\nendstream\n');parts.push(tail);pos+=tail.length;}
+    const end=enc.encode('endobj\n');parts.push(end);pos+=end.length;
+  }
+  let xref='xref\n0 6\n0000000000 65535 f \n';
+  for(let i=1;i<=5;i++)xref+=String(offsets[i]).padStart(10,'0')+' 00000 n \n';
+  xref+='trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n'+pos+'\n%%EOF';
+  parts.push(enc.encode(xref));
+  let total=0;parts.forEach(p=>total+=p.length);
+  const out=new Uint8Array(total);let o=0;
+  parts.forEach(p=>{out.set(p,o);o+=p.length;});
+  let s='';out.forEach(b=>s+=String.fromCharCode(b));
+  return btoa(s);
+}
+async function exportPDF(){
+  hideMenu();
+  try{
+    const b64=canvasToPdfBase64(statementCanvas());
+    const ok=await shareFile('account.pdf',b64,'حساب '+clients[current].name);
+    if(!ok)copyAccount();
+  }catch(e){}
 }
 function closeAll(){
   document.querySelectorAll('.overlay').forEach(o=>o.style.display='none');
