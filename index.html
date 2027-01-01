@@ -12,28 +12,42 @@ body{font-family:sans-serif;background:#f2f2f2;margin:0;padding:12px}
 .wa{display:inline-block;background:#25d366;color:#fff;text-decoration:none;padding:10px 22px;border-radius:30px;font-weight:bold;font-size:18px}
 .total{background:#1a237e;color:#fff;text-align:center;padding:16px;border-radius:16px;margin:14px 0;font-size:20px}
 .total b{font-size:34px}
-input,textarea{width:100%;box-sizing:border-box;padding:14px;margin:6px 0;border:1px solid #ccc;border-radius:12px;font-size:17px}
-table{width:100%;border-collapse:collapse;background:#fff;border-radius:12px;overflow:hidden}
-th{background:#1a237e;color:#fff;padding:12px}
-td{padding:10px;border-bottom:1px solid #eee;text-align:center}
+input{width:100%;box-sizing:border-box;padding:14px;margin:6px 0;border:1px solid #ccc;border-radius:12px;font-size:17px}
 button{border:0;border-radius:10px;padding:10px 14px;font-size:16px;cursor:pointer}
 .add{background:#2e7d32;color:#fff;width:100%;padding:16px;font-size:19px;margin-top:8px}
-.small{background:#e3f2fd;margin:2px}
-.del{background:#ffebee}
+.plus{background:#2e7d32;color:#fff;font-weight:bold}
 .card{background:#fff;padding:14px;border-radius:16px;margin-top:14px}
+.clientRow{background:#fff;padding:14px;border-radius:14px;margin:8px 0;display:flex;align-items:center;gap:10px}
+.clientRow .info{flex:1;cursor:pointer}
+.clientRow .name{font-size:19px;font-weight:bold}
+.clientRow .sub{color:#666}
+.clientRow .bal{font-size:19px;font-weight:bold;color:#1a237e}
 .footer{text-align:center;color:#666;margin:18px 0}
 .footer a{color:#2e7d32;font-weight:bold;text-decoration:none}
-#overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9}
-#box{background:#fff;margin:18% 14px;padding:18px;border-radius:16px}
-#box h3{margin-top:0}
-.row{display:flex;gap:10px}
+.topbar{display:flex;align-items:center;gap:10px}
+.topbar h2{flex:1;margin:8px 0}
+.dots{background:#fff;font-size:26px;padding:4px 16px;position:relative}
+.back{background:#1a237e;color:#fff}
+#menu{display:none;background:#fff;border-radius:12px;box-shadow:0 4px 16px rgba(0,0,0,.2);padding:6px;margin:6px 0}
+#menu button{display:block;width:100%;background:none;text-align:right;padding:14px;font-size:17px}
+#menu .danger{color:#c62828}
+.itemRow{display:flex;padding:12px 4px;border-bottom:1px solid #eee;font-size:18px}
+.itemRow .n{flex:1}
+.itemRow .p{font-weight:bold}
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9}
+.box{background:#fff;margin:16% 14px;padding:18px;border-radius:16px}
+.box h3{margin-top:0}
+.row{display:flex;gap:10px;margin-top:10px}
 .row button{flex:1;padding:14px}
 .save{background:#2e7d32;color:#fff}
 .cancel{background:#eee}
+.dangerBtn{background:#c62828;color:#fff}
+label{font-weight:bold}
 </style>
 </head>
 <body>
 
+<div id="homeView">
 <div class="header">
 <div class="icon">📒</div>
 <h1>دفتر جمال للبقالات</h1>
@@ -46,95 +60,175 @@ button{border:0;border-radius:10px;padding:10px 14px;font-size:16px;cursor:point
 <input id="search" placeholder="ابحث باسم العميل أو تلفونه" oninput="draw()">
 
 <h3>قائمة العملاء</h3>
-<table>
-<tr><th>العميل</th><th>التلفون</th><th>الأصناف</th><th>الباقي</th><th>إجراء</th></tr>
-<tbody id="rows"></tbody>
-</table>
+<div id="list"></div>
 
 <div class="card">
 <h3>إضافة عميل جديد</h3>
 <input id="name" placeholder="اسم العميل">
 <input id="phone" placeholder="رقم التلفون" inputmode="tel">
-<button class="add" onclick="startAdd()">إضافة العميل</button>
+<button class="add" onclick="addClient()">إضافة العميل</button>
 </div>
 
 <div class="footer">دفتر جمال للبقالات ©<br>للتواصل واتساب: <a href="https://wa.me/967774042658">774042658</a></div>
+</div>
 
-<div id="overlay">
-<div id="box">
-<h3 id="boxTitle">الأصناف</h3>
-<p>اكتب كل صنف بسطر: الاسم ثم السعر<br>مثال: سكر 500</p>
-<textarea id="itemsText" rows="6" placeholder="سكر 500&#10;رز 1200"></textarea>
+<div id="clientView" style="display:none">
+<div class="topbar">
+<button class="back" onclick="goHome()">رجوع</button>
+<h2 id="cName"></h2>
+<button class="dots" onclick="toggleMenu()">⋮</button>
+</div>
+<div id="menu">
+<button onclick="openEditClient()">✏️ تعديل العميل</button>
+<button class="danger" onclick="openDelete()">🗑️ حذف العميل</button>
+</div>
+<div class="card">
+<div id="cPhone" style="color:#666"></div>
+<div id="items"></div>
+<div class="itemRow"><span class="n"><b>المجموع</b></span><span class="p" id="cTotal"></span></div>
+<button class="add" onclick="openAddItem(current)">+ إضافة صنف</button>
+</div>
+</div>
+
+<div class="overlay" id="itemOverlay">
+<div class="box">
+<h3>إضافة صنف</h3>
+<label>اسم الصنف</label>
+<input id="itemName" placeholder="مثال: سكر">
+<label>السعر</label>
+<input id="itemPrice" placeholder="مثال: 500" inputmode="numeric">
 <div class="row">
-<button class="save" onclick="saveBox()">حفظ</button>
-<button class="cancel" onclick="closeBox()">إلغاء</button>
+<button class="save" onclick="saveItem()">حفظ</button>
+<button class="cancel" onclick="closeAll()">إلغاء</button>
+</div>
+</div>
+</div>
+
+<div class="overlay" id="editOverlay">
+<div class="box">
+<h3>تعديل العميل</h3>
+<label>اسم العميل</label>
+<input id="editName">
+<label>رقم التلفون</label>
+<input id="editPhone" inputmode="tel">
+<div class="row">
+<button class="save" onclick="saveEditClient()">حفظ</button>
+<button class="cancel" onclick="closeAll()">إلغاء</button>
+</div>
+</div>
+</div>
+
+<div class="overlay" id="delOverlay">
+<div class="box">
+<h3>حذف العميل؟</h3>
+<p>بينحذف العميل وكل أصنافه، وما فيه تراجع.</p>
+<div class="row">
+<button class="dangerBtn" onclick="doDelete()">نعم، احذف</button>
+<button class="cancel" onclick="closeAll()">إلغاء</button>
 </div>
 </div>
 </div>
 
 <script>
 let clients=JSON.parse(localStorage.getItem('baqala2')||'[]');
-let mode=null, editIndex=-1, tempName='', tempPhone='';
+let current=-1, target=-1;
 
 function persist(){localStorage.setItem('baqala2',JSON.stringify(clients));}
 function sum(c){return c.items.reduce((a,i)=>a+i.price,0);}
 
 function draw(){
   const q=document.getElementById('search').value.trim();
-  let html='', total=0;
+  let html='',total=0;
   clients.forEach((c,i)=>{
     total+=sum(c);
     if(q && !c.name.includes(q) && !c.phone.includes(q)) return;
-    const items=c.items.map(x=>x.name+' ('+x.price+')').join('<br>');
-    html+='<tr><td>'+c.name+'</td><td>'+c.phone+'</td><td>'+items+'</td><td><b>'+sum(c)+'</b></td><td>'
-      +'<button class="small" onclick="startEdit('+i+')">تعديل</button>'
-      +'<button class="small" onclick="pay('+i+')">تسديد</button>'
-      +'<button class="small del" onclick="delClient('+i+')">حذف</button>'
-      +'</td></tr>';
+    html+='<div class="clientRow">'
+      +'<div class="info" onclick="openClient('+i+')">'
+      +'<div class="name">'+c.name+'</div>'
+      +'<div class="sub">'+c.phone+' • '+c.items.length+' صنف</div></div>'
+      +'<div class="bal">'+sum(c)+'</div>'
+      +'<button class="plus" onclick="openAddItem('+i+')">+ إضافة</button>'
+      +'</div>';
   });
-  document.getElementById('rows').innerHTML=html||'<tr><td colspan="5">لا يوجد عملاء</td></tr>';
+  document.getElementById('list').innerHTML=html||'<p>لا يوجد عملاء</p>';
   document.getElementById('total').textContent=total;
 }
 
-function openBox(title,text){
-  document.getElementById('boxTitle').textContent=title;
-  document.getElementById('itemsText').value=text;
-  document.getElementById('overlay').style.display='block';
+function addClient(){
+  const n=document.getElementById('name').value.trim();
+  const p=document.getElementById('phone').value.trim();
+  if(!n){document.getElementById('name').focus();return;}
+  clients.push({name:n,phone:p,items:[]});
+  persist();
+  document.getElementById('name').value='';
+  document.getElementById('phone').value='';
+  draw();
+  openAddItem(clients.length-1);
 }
-function closeBox(){document.getElementById('overlay').style.display='none';}
 
-function startAdd(){
-  tempName=document.getElementById('name').value.trim();
-  tempPhone=document.getElementById('phone').value.trim();
-  if(!tempName){document.getElementById('name').focus();return;}
-  mode='add';
-  openBox('أصناف '+tempName,'');
+function openClient(i){
+  current=i;
+  document.getElementById('homeView').style.display='none';
+  document.getElementById('clientView').style.display='block';
+  document.getElementById('menu').style.display='none';
+  drawClient();
 }
-function startEdit(i){
-  mode='edit'; editIndex=i;
-  openBox('تعديل أصناف '+clients[i].name,
-    clients[i].items.map(x=>x.name+' '+x.price).join('\n'));
+function goHome(){
+  document.getElementById('clientView').style.display='none';
+  document.getElementById('homeView').style.display='block';
+  draw();
 }
-function parseItems(){
-  return document.getElementById('itemsText').value.split('\n')
-    .map(l=>l.trim()).filter(Boolean).map(l=>{
-      const p=l.split(/\s+/); const price=Number(p.pop())||0;
-      return {name:p.join(' ')||'صنف',price:price};
-    });
+function drawClient(){
+  const c=clients[current];
+  document.getElementById('cName').textContent=c.name;
+  document.getElementById('cPhone').textContent=c.phone;
+  document.getElementById('items').innerHTML=
+    c.items.map(x=>'<div class="itemRow"><span class="n">'+x.name+'</span><span class="p">'+x.price+'</span></div>').join('')
+    ||'<p>لا توجد أصناف</p>';
+  document.getElementById('cTotal').textContent=sum(c)+' ريال';
 }
-function saveBox(){
-  const items=parseItems();
-  if(mode==='add'){
-    clients.push({name:tempName,phone:tempPhone,items:items});
-    document.getElementById('name').value='';
-    document.getElementById('phone').value='';
-  }else if(mode==='edit'){
-    clients[editIndex].items=items;
-  }
-  persist(); closeBox(); draw();
+
+function toggleMenu(){
+  const m=document.getElementById('menu');
+  m.style.display=m.style.display==='block'?'none':'block';
 }
-function pay(i){clients[i].items=[];persist();draw();}
-function delClient(i){clients.splice(i,1);persist();draw();}
+function openAddItem(i){
+  target=i;
+  document.getElementById('itemName').value='';
+  document.getElementById('itemPrice').value='';
+  document.getElementById('itemOverlay').style.display='block';
+  document.getElementById('itemName').focus();
+}
+function saveItem(){
+  const n=document.getElementById('itemName').value.trim();
+  const p=Number(document.getElementById('itemPrice').value)||0;
+  if(!n){document.getElementById('itemName').focus();return;}
+  clients[target].items.push({name:n,price:p});
+  persist(); closeAll(); draw();
+  if(current===target && document.getElementById('clientView').style.display==='block') drawClient();
+}
+function openEditClient(){
+  document.getElementById('menu').style.display='none';
+  document.getElementById('editName').value=clients[current].name;
+  document.getElementById('editPhone').value=clients[current].phone;
+  document.getElementById('editOverlay').style.display='block';
+}
+function saveEditClient(){
+  clients[current].name=document.getElementById('editName').value.trim()||clients[current].name;
+  clients[current].phone=document.getElementById('editPhone').value.trim();
+  persist(); closeAll(); drawClient();
+}
+function openDelete(){
+  document.getElementById('menu').style.display='none';
+  document.getElementById('delOverlay').style.display='block';
+}
+function doDelete(){
+  clients.splice(current,1);
+  persist(); closeAll(); goHome();
+}
+function closeAll(){
+  document.querySelectorAll('.overlay').forEach(o=>o.style.display='none');
+}
 draw();
 </script>
 </body>
