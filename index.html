@@ -12,9 +12,10 @@ body{font-family:sans-serif;background:#f2f2f2;margin:0;padding:12px}
 .wa{display:inline-block;background:#25d366;color:#fff;text-decoration:none;padding:10px 22px;border-radius:30px;font-weight:bold;font-size:18px}
 .total{background:#1a237e;color:#fff;text-align:center;padding:16px;border-radius:16px;margin:14px 0;font-size:20px}
 .total b{font-size:34px}
-input{width:100%;box-sizing:border-box;padding:14px;margin:6px 0;border:1px solid #ccc;border-radius:12px;font-size:17px}
+input,textarea{width:100%;box-sizing:border-box;padding:14px;margin:6px 0;border:1px solid #ccc;border-radius:12px;font-size:17px}
 button{border:0;border-radius:10px;padding:10px 14px;font-size:16px;cursor:pointer}
 .add{background:#2e7d32;color:#fff;width:100%;padding:16px;font-size:19px;margin-top:8px}
+.pay{background:#1565c0;color:#fff;width:100%;padding:16px;font-size:19px;margin-top:8px}
 .plus{background:#2e7d32;color:#fff;font-weight:bold}
 .card{background:#fff;padding:14px;border-radius:16px;margin-top:14px}
 .clientRow{background:#fff;padding:14px;border-radius:14px;margin:8px 0;display:flex;align-items:center;gap:10px}
@@ -26,16 +27,18 @@ button{border:0;border-radius:10px;padding:10px 14px;font-size:16px;cursor:point
 .footer a{color:#2e7d32;font-weight:bold;text-decoration:none}
 .topbar{display:flex;align-items:center;gap:10px}
 .topbar h2{flex:1;margin:8px 0}
-.dots{background:#fff;font-size:26px;padding:4px 16px;position:relative}
+.dots{background:#fff;font-size:26px;padding:4px 16px}
 .back{background:#1a237e;color:#fff}
 #menu{display:none;background:#fff;border-radius:12px;box-shadow:0 4px 16px rgba(0,0,0,.2);padding:6px;margin:6px 0}
-#menu button{display:block;width:100%;background:none;text-align:right;padding:14px;font-size:17px}
+#menu button{display:block;width:100%;background:none;text-align:right;padding:14px;font-size:17px;border-bottom:1px solid #f0f0f0}
 #menu .danger{color:#c62828}
 .itemRow{display:flex;padding:12px 4px;border-bottom:1px solid #eee;font-size:18px}
 .itemRow .n{flex:1}
 .itemRow .p{font-weight:bold}
-.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9}
-.box{background:#fff;margin:16% 14px;padding:18px;border-radius:16px}
+.payRow{color:#1565c0}
+.balance{text-align:center;font-size:21px;font-weight:bold;padding:14px;border-radius:12px;margin-top:12px;background:#fff8e1}
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9;overflow:auto}
+.box{background:#fff;margin:12% 14px;padding:18px;border-radius:16px}
 .box h3{margin-top:0}
 .row{display:flex;gap:10px;margin-top:10px}
 .row button{flex:1;padding:14px}
@@ -43,6 +46,14 @@ button{border:0;border-radius:10px;padding:10px 14px;font-size:16px;cursor:point
 .cancel{background:#eee}
 .dangerBtn{background:#c62828;color:#fff}
 label{font-weight:bold}
+table{width:100%;border-collapse:collapse;margin:10px 0}
+th,td{border:1px solid #999;padding:10px;text-align:center;font-size:17px}
+th{background:#1a237e;color:#fff}
+@media print{
+  body>*{display:none!important}
+  #printArea{display:block!important}
+}
+#printArea{display:none;background:#fff;padding:10px}
 </style>
 </head>
 <body>
@@ -54,21 +65,16 @@ label{font-weight:bold}
 <div>جمال للبرمجيات</div><br>
 <a class="wa" href="https://wa.me/967774042658">💬 للتواصل 774042658</a>
 </div>
-
 <div class="total">مجموع الباقي عند العملاء<br><b id="total">0</b> ريال</div>
-
 <input id="search" placeholder="ابحث باسم العميل أو تلفونه" oninput="draw()">
-
 <h3>قائمة العملاء</h3>
 <div id="list"></div>
-
 <div class="card">
 <h3>إضافة عميل جديد</h3>
 <input id="name" placeholder="اسم العميل">
 <input id="phone" placeholder="رقم التلفون" inputmode="tel">
 <button class="add" onclick="addClient()">إضافة العميل</button>
 </div>
-
 <div class="footer">دفتر جمال للبقالات ©<br>للتواصل واتساب: <a href="https://wa.me/967774042658">774042658</a></div>
 </div>
 
@@ -79,93 +85,104 @@ label{font-weight:bold}
 <button class="dots" onclick="toggleMenu()">⋮</button>
 </div>
 <div id="menu">
+<button onclick="copyAccount()">📋 نسخ الحساب</button>
+<button onclick="exportExcel()">📊 تصدير إكسل</button>
+<button onclick="exportPDF()">📄 تصدير PDF</button>
 <button onclick="openEditClient()">✏️ تعديل العميل</button>
 <button class="danger" onclick="openDelete()">🗑️ حذف العميل</button>
 </div>
 <div class="card">
 <div id="cPhone" style="color:#666"></div>
 <div id="items"></div>
-<div class="itemRow"><span class="n"><b>المجموع</b></span><span class="p" id="cTotal"></span></div>
+<div class="balance" id="cBalance"></div>
 <button class="add" onclick="openAddItem(current)">+ إضافة صنف</button>
+<button class="pay" onclick="openPay()">💵 تسجيل دفعة</button>
 </div>
 </div>
 
-<div class="overlay" id="itemOverlay">
-<div class="box">
+<div class="overlay" id="itemOverlay"><div class="box">
 <h3>إضافة صنف</h3>
 <label>اسم الصنف</label>
 <input id="itemName" placeholder="مثال: سكر">
 <label>السعر</label>
 <input id="itemPrice" placeholder="مثال: 500" inputmode="numeric">
-<div class="row">
-<button class="save" onclick="saveItem()">حفظ</button>
-<button class="cancel" onclick="closeAll()">إلغاء</button>
-</div>
-</div>
-</div>
+<div class="row"><button class="save" onclick="saveItem()">حفظ</button>
+<button class="cancel" onclick="closeAll()">إلغاء</button></div>
+</div></div>
 
-<div class="overlay" id="editOverlay">
-<div class="box">
+<div class="overlay" id="payOverlay"><div class="box">
+<h3>تسجيل دفعة</h3>
+<label>المبلغ المدفوع</label>
+<input id="payAmount" placeholder="مثال: 1000" inputmode="numeric">
+<div class="row"><button class="save" onclick="savePay()">حفظ</button>
+<button class="cancel" onclick="closeAll()">إلغاء</button></div>
+</div></div>
+
+<div class="overlay" id="editOverlay"><div class="box">
 <h3>تعديل العميل</h3>
-<label>اسم العميل</label>
-<input id="editName">
-<label>رقم التلفون</label>
-<input id="editPhone" inputmode="tel">
-<div class="row">
-<button class="save" onclick="saveEditClient()">حفظ</button>
-<button class="cancel" onclick="closeAll()">إلغاء</button>
-</div>
-</div>
-</div>
+<label>اسم العميل</label><input id="editName">
+<label>رقم التلفون</label><input id="editPhone" inputmode="tel">
+<div class="row"><button class="save" onclick="saveEditClient()">حفظ</button>
+<button class="cancel" onclick="closeAll()">إلغاء</button></div>
+</div></div>
 
-<div class="overlay" id="delOverlay">
-<div class="box">
-<h3>حذف العميل؟</h3>
-<p>بينحذف العميل وكل أصنافه، وما فيه تراجع.</p>
-<div class="row">
-<button class="dangerBtn" onclick="doDelete()">نعم، احذف</button>
-<button class="cancel" onclick="closeAll()">إلغاء</button>
-</div>
-</div>
-</div>
+<div class="overlay" id="delOverlay"><div class="box">
+<h3 id="delTitle">حذف العميل</h3>
+<p id="delText"></p>
+<label>كلمة السر</label>
+<input id="delPass" type="password" inputmode="numeric" placeholder="كلمة سر التطبيق">
+<div class="row"><button class="dangerBtn" onclick="doDelete()">حذف</button>
+<button class="cancel" onclick="closeAll()">إلغاء</button></div>
+</div></div>
+
+<div class="overlay" id="copyOverlay"><div class="box">
+<h3>حساب العميل</h3>
+<textarea id="copyText" rows="12" readonly></textarea>
+<div class="row"><button class="save" onclick="doCopy()">نسخ</button>
+<button class="cancel" onclick="closeAll()">إغلاق</button></div>
+</div></div>
+
+<div id="printArea"></div>
 
 <script>
 let clients=JSON.parse(localStorage.getItem('baqala2')||'[]');
-let current=-1, target=-1;
+let current=-1,target=-1;
+clients.forEach(c=>c.items.forEach(i=>{if(!i.type)i.type='item';}));
 
 function persist(){localStorage.setItem('baqala2',JSON.stringify(clients));}
-function sum(c){return c.items.reduce((a,i)=>a+i.price,0);}
+function itemsTotal(c){return c.items.filter(i=>i.type==='item').reduce((a,i)=>a+i.price,0);}
+function paysTotal(c){return c.items.filter(i=>i.type==='pay').reduce((a,i)=>a+i.price,0);}
+function balance(c){return itemsTotal(c)-paysTotal(c);}
+function balanceText(c){
+  const b=balance(c);
+  if(b>0)return 'باقي عليك يا '+c.name+': '+b+' ريال';
+  if(b<0)return 'باقي لك يا '+c.name+': '+(-b)+' ريال';
+  return 'حسابك خالص يا '+c.name;
+}
 
 function draw(){
   const q=document.getElementById('search').value.trim();
   let html='',total=0;
   clients.forEach((c,i)=>{
-    total+=sum(c);
-    if(q && !c.name.includes(q) && !c.phone.includes(q)) return;
-    html+='<div class="clientRow">'
-      +'<div class="info" onclick="openClient('+i+')">'
+    if(balance(c)>0)total+=balance(c);
+    if(q&&!c.name.includes(q)&&!c.phone.includes(q))return;
+    html+='<div class="clientRow"><div class="info" onclick="openClient('+i+')">'
       +'<div class="name">'+c.name+'</div>'
-      +'<div class="sub">'+c.phone+' • '+c.items.length+' صنف</div></div>'
-      +'<div class="bal">'+sum(c)+'</div>'
-      +'<button class="plus" onclick="openAddItem('+i+')">+ إضافة</button>'
-      +'</div>';
+      +'<div class="sub">'+c.phone+'</div></div>'
+      +'<div class="bal">'+balance(c)+'</div>'
+      +'<button class="plus" onclick="openAddItem('+i+')">+ إضافة</button></div>';
   });
   document.getElementById('list').innerHTML=html||'<p>لا يوجد عملاء</p>';
   document.getElementById('total').textContent=total;
 }
-
 function addClient(){
   const n=document.getElementById('name').value.trim();
   const p=document.getElementById('phone').value.trim();
   if(!n){document.getElementById('name').focus();return;}
-  clients.push({name:n,phone:p,items:[]});
-  persist();
-  document.getElementById('name').value='';
-  document.getElementById('phone').value='';
-  draw();
-  openAddItem(clients.length-1);
+  clients.push({name:n,phone:p,items:[]});persist();
+  document.getElementById('name').value='';document.getElementById('phone').value='';
+  draw();openAddItem(clients.length-1);
 }
-
 function openClient(i){
   current=i;
   document.getElementById('homeView').style.display='none';
@@ -175,40 +192,50 @@ function openClient(i){
 }
 function goHome(){
   document.getElementById('clientView').style.display='none';
-  document.getElementById('homeView').style.display='block';
-  draw();
+  document.getElementById('homeView').style.display='block';draw();
 }
 function drawClient(){
   const c=clients[current];
   document.getElementById('cName').textContent=c.name;
   document.getElementById('cPhone').textContent=c.phone;
-  document.getElementById('items').innerHTML=
-    c.items.map(x=>'<div class="itemRow"><span class="n">'+x.name+'</span><span class="p">'+x.price+'</span></div>').join('')
-    ||'<p>لا توجد أصناف</p>';
-  document.getElementById('cTotal').textContent=sum(c)+' ريال';
+  document.getElementById('items').innerHTML=c.items.map(x=>
+    x.type==='pay'
+    ?'<div class="itemRow payRow"><span class="n">دفعة</span><span class="p">- '+x.price+'</span></div>'
+    :'<div class="itemRow"><span class="n">'+x.name+'</span><span class="p">'+x.price+'</span></div>'
+  ).join('')||'<p>لا توجد أصناف</p>';
+  document.getElementById('cBalance').textContent=balanceText(c);
 }
-
 function toggleMenu(){
   const m=document.getElementById('menu');
   m.style.display=m.style.display==='block'?'none':'block';
 }
+function hideMenu(){document.getElementById('menu').style.display='none';}
 function openAddItem(i){
   target=i;
   document.getElementById('itemName').value='';
   document.getElementById('itemPrice').value='';
   document.getElementById('itemOverlay').style.display='block';
-  document.getElementById('itemName').focus();
 }
 function saveItem(){
   const n=document.getElementById('itemName').value.trim();
   const p=Number(document.getElementById('itemPrice').value)||0;
-  if(!n){document.getElementById('itemName').focus();return;}
-  clients[target].items.push({name:n,price:p});
-  persist(); closeAll(); draw();
-  if(current===target && document.getElementById('clientView').style.display==='block') drawClient();
+  if(!n)return;
+  clients[target].items.push({name:n,price:p,type:'item'});
+  persist();closeAll();draw();
+  if(current===target)drawClient();
+}
+function openPay(){
+  document.getElementById('payAmount').value='';
+  document.getElementById('payOverlay').style.display='block';
+}
+function savePay(){
+  const p=Number(document.getElementById('payAmount').value)||0;
+  if(!p)return;
+  clients[current].items.push({name:'دفعة',price:p,type:'pay'});
+  persist();closeAll();drawClient();
 }
 function openEditClient(){
-  document.getElementById('menu').style.display='none';
+  hideMenu();
   document.getElementById('editName').value=clients[current].name;
   document.getElementById('editPhone').value=clients[current].phone;
   document.getElementById('editOverlay').style.display='block';
@@ -216,15 +243,86 @@ function openEditClient(){
 function saveEditClient(){
   clients[current].name=document.getElementById('editName').value.trim()||clients[current].name;
   clients[current].phone=document.getElementById('editPhone').value.trim();
-  persist(); closeAll(); drawClient();
+  persist();closeAll();drawClient();
 }
 function openDelete(){
-  document.getElementById('menu').style.display='none';
+  hideMenu();
+  const has=localStorage.getItem('appPass');
+  document.getElementById('delText').textContent=has
+    ?'ادخل كلمة سر التطبيق عشان ينحذف العميل وكل حسابه.'
+    :'أول مرة: عيّن كلمة سر للتطبيق، وبعدها ما ينحذف عميل إلا بها. احفظها زين.';
+  document.getElementById('delPass').value='';
   document.getElementById('delOverlay').style.display='block';
 }
 function doDelete(){
-  clients.splice(current,1);
-  persist(); closeAll(); goHome();
+  const pass=document.getElementById('delPass').value.trim();
+  if(!pass)return;
+  const saved=localStorage.getItem('appPass');
+  if(!saved){localStorage.setItem('appPass',pass);}
+  else if(pass!==saved){
+    document.getElementById('delText').textContent='كلمة السر غلط، حاول مرة ثانية.';
+    return;
+  }
+  clients.splice(current,1);persist();closeAll();goHome();
+}
+function accountText(){
+  const c=clients[current];
+  let t='دفتر جمال للبقالات\nكشف حساب: '+c.name+'\nالتلفون: '+c.phone+'\n';
+  t+='--------------------------\nالصنف | القيمة\n';
+  c.items.forEach(x=>{
+    t+=(x.type==='pay'?'دفعة':x.name)+' | '+(x.type==='pay'?'-':'')+x.price+'\n';
+  });
+  t+='--------------------------\n';
+  t+='مجموع الأصناف: '+itemsTotal(c)+' ريال\n';
+  t+='مجموع الدفعات: '+paysTotal(c)+' ريال\n';
+  t+=balanceText(c);
+  return t;
+}
+function copyAccount(){
+  hideMenu();
+  document.getElementById('copyText').value=accountText();
+  document.getElementById('copyOverlay').style.display='block';
+}
+function doCopy(){
+  const ta=document.getElementById('copyText');
+  ta.select();ta.setSelectionRange(0,99999);
+  try{document.execCommand('copy');}catch(e){}
+  if(navigator.clipboard)navigator.clipboard.writeText(ta.value);
+  closeAll();
+}
+function exportExcel(){
+  hideMenu();
+  const c=clients[current];
+  let csv='\uFEFFالصنف,القيمة\n';
+  c.items.forEach(x=>{
+    csv+=(x.type==='pay'?'دفعة':x.name)+','+(x.type==='pay'?-x.price:x.price)+'\n';
+  });
+  csv+='مجموع الأصناف,'+itemsTotal(c)+'\n';
+  csv+='مجموع الدفعات,'+paysTotal(c)+'\n';
+  csv+=balanceText(c)+','+Math.abs(balance(c))+'\n';
+  const blob=new Blob([csv],{type:'text/csv'});
+  const file=new File([blob],'حساب-'+c.name+'.csv',{type:'text/csv'});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){
+    navigator.share({files:[file],title:'حساب '+c.name});
+  }else{
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(blob);a.download=file.name;a.click();
+  }
+}
+function exportPDF(){
+  hideMenu();
+  const c=clients[current];
+  let rows=c.items.map(x=>'<tr><td>'+(x.type==='pay'?'دفعة':x.name)+'</td><td>'
+    +(x.type==='pay'?'-':'')+x.price+'</td></tr>').join('');
+  document.getElementById('printArea').innerHTML=
+    '<h2 style="text-align:center">دفتر جمال للبقالات</h2>'
+    +'<p>كشف حساب: <b>'+c.name+'</b><br>التلفون: '+c.phone+'</p>'
+    +'<table><tr><th>الصنف</th><th>القيمة</th></tr>'+rows
+    +'<tr><td><b>مجموع الأصناف</b></td><td><b>'+itemsTotal(c)+'</b></td></tr>'
+    +'<tr><td><b>مجموع الدفعات</b></td><td><b>'+paysTotal(c)+'</b></td></tr></table>'
+    +'<h3 style="text-align:center">'+balanceText(c)+'</h3>'
+    +'<p style="text-align:center">للتواصل واتساب: 774042658</p>';
+  window.print();
 }
 function closeAll(){
   document.querySelectorAll('.overlay').forEach(o=>o.style.display='none');
